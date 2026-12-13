@@ -104,6 +104,10 @@
   .st{display:block;font-size:13px;color:var(--muted);min-height:0;margin-top:2px;} .st:empty{display:none;}
   .st.ok{color:var(--yes);} .st.err{color:var(--errfg);font-weight:600;} .st.warn{color:var(--warnfg);background:var(--warn);border-radius:8px;padding:3px 8px;display:inline-block;}
   tr.stale td{background:var(--warn);}
+  .drive .c{text-align:center;width:1%;white-space:nowrap;} .drive thead th{font:800 14px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .drive .dt{font:800 20px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--strong);}
+  .drive tr.strow td{padding:0 10px;border-bottom:1px solid var(--border);} .drive tr.strow .st:empty{display:none;} .drive tr.strow td:has(.st:empty){display:none;}
+  input.sc.best{background:var(--chip);border-style:solid;color:var(--accent-dark);}
   .teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
   .tcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
   .tcard h3{font:900 22px 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:var(--accent-dark);border-bottom:2px solid var(--border);padding-bottom:4px;margin-bottom:6px;}
@@ -153,6 +157,13 @@
     <div class="tw"><table class="sched" id="finals"><tbody id="finals-body"></tbody></table></div>
   </section>
 
+  <section class="card" aria-labelledby="d-h">
+    <h2 id="d-h">Driving skills</h2>
+    <p class="hint" id="d-hint"></p>
+    <div class="tw"><table class="drive" id="drive"><thead><tr><th scope="col">Team</th><th scope="col" class="c">Try 1</th><th scope="col" class="c">Try 2</th><th scope="col" class="c">Try 3</th><th scope="col" class="c">Best</th></tr></thead><tbody id="drive-body"></tbody></table></div>
+    <p class="fine">Each team gets 3 tries. The Best box shows the highest of the three.</p>
+  </section>
+
   <h2 class="plain">By team</h2>
   <div class="teams"><section class="tcard"><h3>16158A</h3><ol><li><span class="ps">Match 1</span><span class="po">vs 16158B</span><span class="pf">Round 1</span></li><li><span class="ps">Match 3</span><span class="po">vs 16158M</span><span class="pf">Round 1</span></li><li><span class="ps">Match 5</span><span class="po">vs 16158X</span><span class="pf">Round 1</span></li><li><span class="ps">Match 7</span><span class="po">vs 16158X</span><span class="pf">Round 2</span></li><li><span class="ps">Match 9</span><span class="po">vs 16158B</span><span class="pf">Round 2</span></li><li><span class="ps">Match 11</span><span class="po">vs 16158M</span><span class="pf">Round 2</span></li></ol></section><section class="tcard"><h3>16158B</h3><ol><li><span class="ps">Match 1</span><span class="po">vs 16158A</span><span class="pf">Round 1</span></li><li><span class="ps">Match 4</span><span class="po">vs 16158X</span><span class="pf">Round 1</span></li><li><span class="ps">Match 6</span><span class="po">vs 16158M</span><span class="pf">Round 1</span></li><li><span class="ps">Match 8</span><span class="po">vs 16158M</span><span class="pf">Round 2</span></li><li><span class="ps">Match 9</span><span class="po">vs 16158A</span><span class="pf">Round 2 <span class="b2b">back-to-back</span></span></li><li><span class="ps">Match 12</span><span class="po">vs 16158X</span><span class="pf">Round 2</span></li></ol></section><section class="tcard"><h3>16158M</h3><ol><li><span class="ps">Match 2</span><span class="po">vs 16158X</span><span class="pf">Round 1</span></li><li><span class="ps">Match 3</span><span class="po">vs 16158A</span><span class="pf">Round 1 <span class="b2b">back-to-back</span></span></li><li><span class="ps">Match 6</span><span class="po">vs 16158B</span><span class="pf">Round 1</span></li><li><span class="ps">Match 8</span><span class="po">vs 16158B</span><span class="pf">Round 2</span></li><li><span class="ps">Match 10</span><span class="po">vs 16158X</span><span class="pf">Round 2</span></li><li><span class="ps">Match 11</span><span class="po">vs 16158A</span><span class="pf">Round 2 <span class="b2b">back-to-back</span></span></li></ol></section><section class="tcard"><h3>16158X</h3><ol><li><span class="ps">Match 2</span><span class="po">vs 16158M</span><span class="pf">Round 1</span></li><li><span class="ps">Match 4</span><span class="po">vs 16158B</span><span class="pf">Round 1</span></li><li><span class="ps">Match 5</span><span class="po">vs 16158A</span><span class="pf">Round 1 <span class="b2b">back-to-back</span></span></li><li><span class="ps">Match 7</span><span class="po">vs 16158A</span><span class="pf">Round 2</span></li><li><span class="ps">Match 10</span><span class="po">vs 16158M</span><span class="pf">Round 2</span></li><li><span class="ps">Match 12</span><span class="po">vs 16158B</span><span class="pf">Round 2</span></li></ol></section></div>
 
@@ -184,7 +195,9 @@
   var session = null;
   try { session = JSON.parse(sessionStorage.getItem(STORE) || 'null'); } catch (e) {}
   var scores = {};          // 'm1' -> {a, b}; 'f1' -> {a, teams}
-  var inputs = {};          // key -> {a: input, b: input, status: span}
+  var inputs = {};          // key -> {a: input, status: span}
+  var driving = {};         // team -> [score|null, score|null, score|null]
+  var dInputs = {};         // team -> {tries: [input x3], best: input, status: span}
   var pending = 0, missingSql = false, timer = null;
   var finalNow = [null, null];   // current alliances [[t1,t2],[t3,t4]] or null while undecided
 
@@ -352,7 +365,57 @@
     else fh.textContent = 'Alliances are set from the final ranking: ' + finalNow[0].join(' + ') + ' (1st and 2nd), and ' + finalNow[1].join(' + ') + ' (3rd and 4th). Enter each alliance’s combined score.' + (canEdit() ? '' : ' Coaches: sign in below to enter scores.');
     var f1 = scores.f1, f2 = scores.f2;
     if (f1 && f2 && finalNow[0]) { /* both final scores in */ $('f-hint').textContent += ' Final 1: ' + f1.a + ' · Final 2: ' + f2.a + '.'; }
-    fillInputs();
+    fillInputs(); renderDriving();
+  }
+
+  // ---------- driving skills ----------
+  function bestOf(team) { var v = (driving[team] || []).filter(function (x) { return x != null; }); return v.length ? Math.max.apply(null, v) : null; }
+  function buildDriving() {
+    var body = $('drive-body'); body.textContent = '';
+    TEAMS.forEach(function (t) {
+      var tr = el('tr'), th = el('th', 'dt', t); th.scope = 'row'; tr.appendChild(th);
+      var tries = [], io = { tries: tries };
+      for (var n = 1; n <= 3; n++) {
+        (function (n) {
+          var td = el('td', 'c'), i = scoreInput(t + ' driving try ' + n); td.appendChild(i); tr.appendChild(td); tries.push(i);
+          i.addEventListener('change', function () { saveDriving(t, n); });
+        })(n);
+      }
+      var tb = el('td', 'c'), best = scoreInput(t + ' best driving score'); best.className += ' best'; best.readOnly = true; best.tabIndex = -1; tb.appendChild(best); tr.appendChild(tb);
+      io.best = best; body.appendChild(tr);
+      var sr = el('tr', 'strow'), std = el('td'); std.colSpan = 5; var st = el('span', 'st'); st.setAttribute('role', 'status'); std.appendChild(st); sr.appendChild(std); body.appendChild(sr);
+      io.status = st; dInputs[t] = io;
+    });
+  }
+  function renderDriving() {
+    TEAMS.forEach(function (t) {
+      var io = dInputs[t], vals = driving[t] || [];
+      io.tries.forEach(function (i, k) {
+        i.readOnly = !canEdit();
+        if (document.activeElement === i || i.dataset.dirty) return;
+        var v = vals[k] != null ? String(vals[k]) : ''; if (i.value !== v) i.value = v;
+      });
+      var b = bestOf(t); io.best.value = b == null ? '' : String(b);
+    });
+    var any = TEAMS.some(function (t) { return bestOf(t) != null; });
+    $('d-hint').textContent = canEdit() ? 'Type each try\u2019s score. It saves when you leave the box or press Enter. Clear a box to remove that try.' : (missingSql ? '' : 'Scores shown here are read-only. Coaches: sign in at the bottom of the page to enter scores.');
+  }
+  function setDStatus(team, text, kind) { var s = dInputs[team].status; s.textContent = text || ''; s.className = 'st' + (kind ? ' ' + kind : ''); }
+  function saveDriving(team, n) {
+    if (!canEdit()) return;
+    var i = dInputs[team].tries[n - 1], v = i.value.trim(); i.dataset.dirty = '1';
+    function done(msg, kind) { delete i.dataset.dirty; setDStatus(team, msg, kind); renderDriving(); }
+    if (v === '') {
+      if (!(driving[team] && driving[team][n - 1] != null)) { delete i.dataset.dirty; setDStatus(team, ''); return; }
+      setDStatus(team, 'Removing\u2026'); pending++;
+      authed('/rest/v1/scrimmage_driving?team=eq.' + encodeURIComponent(team) + '&attempt=eq.' + n, { method: 'DELETE', prefer: 'return=minimal' })
+        .then(function () { pending--; driving[team][n - 1] = null; done('Try ' + n + ' removed', 'ok'); }, function (e) { pending--; if (!(e && e.status === 401)) setDStatus(team, 'Not saved: ' + e.message + '. Try again.', 'err'); });
+      return;
+    }
+    if (!isInt(v)) { setDStatus(team, 'Scores must be whole numbers from 0 to 9999.', 'warn'); return; }
+    var a = parseInt(v, 10); setDStatus(team, 'Saving\u2026'); pending++;
+    authed('/rest/v1/scrimmage_driving?on_conflict=team,attempt', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: { team: team, attempt: n, score: a } })
+      .then(function () { pending--; (driving[team] = driving[team] || [null, null, null])[n - 1] = a; done('Try ' + n + ' saved \u2713 \u00b7 best ' + bestOf(team), 'ok'); }, function (e) { pending--; if (!(e && e.status === 401)) setDStatus(team, 'Not saved: ' + e.message + '. Try again.', 'err'); });
   }
 
   // ---------- saving ----------
@@ -409,7 +472,8 @@
       if (pending) return;
       var next = {};
       (d.rows || []).forEach(function (r) { next[r.match_key] = { a: r.score_a, teams: r.teams }; });
-      missingSql = false; scores = next; renderAll();
+      var nd = {}; (d.driving || []).forEach(function (r) { (nd[r.team] = nd[r.team] || [null, null, null])[r.attempt - 1] = r.score; });
+      driving = nd; missingSql = false; scores = next; renderAll();
       if (!quiet) say('');
     }).catch(function (e) {
       if (e && (e.status === 404 || /get_scrimmage/.test(e.message || ''))) { missingSql = true; say('The scrimmage score storage is not set up yet. Run part5_scrimmage.sql in Supabase, then reload this page.', true); refreshEditable(); }
@@ -417,7 +481,7 @@
     });
   }
 
-  buildMatches(); buildFinals(); refreshEditable();
+  buildMatches(); buildFinals(); buildDriving(); refreshEditable();
   if (session) { verifyCoach().then(signedIn, function () { signedOut(''); }); }
   load();
   timer = setInterval(function () { if (document.visibilityState === 'visible' && !pending && !document.querySelector('input.sc:focus')) load(true); }, 15000);

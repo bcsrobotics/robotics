@@ -65,10 +65,15 @@
   .rk .avg{text-align:right;font:900 34px 'Barlow Condensed',sans-serif;color:var(--strong);line-height:1;} .rk .avg small{display:block;font:600 12px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
   .rk.idle{opacity:.55;}
   .fine{color:var(--muted);font-size:13px;margin:6px 2px 14px;}
+  .dcard h3{font:900 28px 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:var(--strong);margin-bottom:8px;}
+  .dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .dgrid label{display:block;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin-bottom:3px;}
+  .dgrid .scorebox{min-height:64px;font-size:30px;border-width:2px;border-radius:12px;padding:0;}
+  .dgrid .bestbox{background:var(--chip);border-style:solid;border-color:var(--accent);color:var(--accent-dark);}
   .final .who{font:900 28px/1.15 'Barlow Condensed',sans-serif;color:var(--strong);}
   .final.stale{border-color:var(--gold);}
   .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);}
-  .tabbar-in{display:grid;grid-template-columns:repeat(3,1fr);max-width:640px;margin:0 auto;}
+  .tabbar-in{display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;}
   .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;background:none;border:0;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;}
   .tab[aria-selected="true"]{color:var(--accent-dark);}
   .tab svg{width:24px;height:24px;}
@@ -104,6 +109,12 @@
     <p class="fine">Ranked by average score. If averages are equal, the team with the higher best single match ranks first; teams still equal share a rank.</p>
   </section>
 
+  <section class="view" id="v-drive" aria-label="Driving skills" hidden>
+    <h2>Driving skills</h2>
+    <p class="sub" id="dr-sub"></p>
+    <div id="dr"></div>
+  </section>
+
   <section class="view" id="v-final" aria-label="Final matches" hidden>
     <h2>Final matches</h2>
     <p class="sub" id="fn-sub"></p>
@@ -114,6 +125,7 @@
 <nav class="tabbar" aria-label="Sections"><div class="tabbar-in" role="tablist">
   <button type="button" class="tab" role="tab" data-tab="score" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Score</button>
   <button type="button" class="tab" role="tab" data-tab="rank" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>Ranking</button>
+  <button type="button" class="tab" role="tab" data-tab="drive" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M4.5 16.5L10 13M19.5 16.5L14 13"/></svg>Driving</button>
   <button type="button" class="tab" role="tab" data-tab="final" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h13l-2 4 2 4H5"/></svg>Finals</button>
 </div></nav>
 
@@ -141,6 +153,7 @@
   var MATCH_MIN = 8, CHANGEOVER_MIN = 4;
 
   var session = null; try { session = JSON.parse(sessionStorage.getItem(STORE) || 'null'); } catch (e) {}
+  var driving = {}, dDraft = {}, dStatus = {};
   var scores = {}, missingSql = false, pending = 0, tab = 'score', cur = -1, draft = {}, status = {}, finalNow = [null, null];
 
   function $(id) { return document.getElementById(id); }
@@ -223,8 +236,8 @@
     if (cur < 0) cur = firstOpen();
     // tabs
     [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
-    ['score', 'rank', 'final'].forEach(function (t) { $('v-' + t).hidden = tab !== t; });
-    renderScore(c); renderRank(c); renderFinal(c);
+    ['score', 'rank', 'drive', 'final'].forEach(function (t) { $('v-' + t).hidden = tab !== t; });
+    renderScore(c); renderRank(c); renderDrive(); renderFinal(c);
   }
   function renderScore(c) {
     $('sc-sub').textContent = c.done + ' of ' + SCHEDULE.length + ' matches scored' + (canEdit() ? '' : (missingSql ? '' : ' · read-only (sign in to enter scores)'));
@@ -302,6 +315,52 @@
       box.appendChild(card);
     });
   }
+  function bestOf(team) { var v = (driving[team] || []).filter(function (x) { return x != null; }); return v.length ? Math.max.apply(null, v) : null; }
+  function dVal(team, k) { var d = dDraft[team]; if (d && d[k] != null) return d[k]; var v = (driving[team] || [])[k]; return v != null ? String(v) : ''; }
+  function renderDrive() {
+    $('dr-sub').textContent = 'Each team gets 3 tries. The Best box shows the highest of the three.' + (canEdit() ? '' : (missingSql ? '' : ' Sign in to enter scores.'));
+    var box = $('dr'); box.textContent = '';
+    TEAMS.forEach(function (t) {
+      var card = el('div', 'card dcard'); card.appendChild(el('h3', '', t));
+      var g = el('div', 'dgrid'), live = [];
+      function bestNow() { var v = []; live.forEach(function (i) { if (isInt(i.value)) v.push(parseInt(i.value, 10)); }); return v.length ? String(Math.max.apply(null, v)) : ''; }
+      for (var k = 0; k < 3; k++) {
+        (function (k) {
+          var w = el('div'), lb = el('label', '', 'Try ' + (k + 1)); var i = el('input', 'scorebox');
+          i.type = 'text'; i.inputMode = 'numeric'; i.pattern = '[0-9]*'; i.maxLength = 4; i.placeholder = '\u2013'; i.autocomplete = 'off'; i.readOnly = !canEdit();
+          i.setAttribute('aria-label', t + ' driving try ' + (k + 1)); i.value = dVal(t, k);
+          i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, ''); (dDraft[t] = dDraft[t] || [])[k] = i.value; bb.value = bestNow(); });
+          i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveDrive(t); } });
+          live.push(i); w.appendChild(lb); w.appendChild(i); g.appendChild(w);
+        })(k);
+      }
+      var w4 = el('div'), l4 = el('label', '', 'Best'), bb = el('input', 'scorebox bestbox'); bb.readOnly = true; bb.tabIndex = -1; bb.setAttribute('aria-label', t + ' best driving score'); bb.placeholder = '\u2013'; bb.value = bestNow();
+      w4.appendChild(l4); w4.appendChild(bb); g.appendChild(w4); card.appendChild(g);
+      var s = dStatus[t], st = el('div', 'st' + (s ? ' ' + s.kind : ''), s ? s.text : ''); st.setAttribute('role', 'status'); card.appendChild(st);
+      var sv = el('button', 'btn primary', 'Save ' + t); sv.type = 'button'; sv.style.cssText = 'width:100%;margin-top:12px'; sv.disabled = !canEdit(); sv.addEventListener('click', function () { saveDrive(t); });
+      card.appendChild(sv); box.appendChild(card);
+    });
+  }
+  function saveDrive(team) {
+    if (!canEdit()) return;
+    var vals = [0, 1, 2].map(function (k) { return dVal(team, k).trim(); });
+    for (var k = 0; k < 3; k++) if (vals[k] !== '' && !isInt(vals[k])) { dStatus[team] = { kind: 'warn', text: 'Scores must be whole numbers from 0 to 9999.' }; render(); return; }
+    var cur = driving[team] || [null, null, null], ups = [], dels = [];
+    vals.forEach(function (v, k) {
+      if (v === '') { if (cur[k] != null) dels.push(k + 1); }
+      else if (parseInt(v, 10) !== cur[k]) ups.push({ team: team, attempt: k + 1, score: parseInt(v, 10) });
+    });
+    if (!ups.length && !dels.length) { dStatus[team] = { kind: '', text: 'Nothing new to save.' }; render(); return; }
+    dStatus[team] = { kind: '', text: 'Saving\u2026' }; render(); pending++;
+    var jobs = [];
+    if (ups.length) jobs.push(authed('/rest/v1/scrimmage_driving?on_conflict=team,attempt', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: ups }));
+    dels.forEach(function (n) { jobs.push(authed('/rest/v1/scrimmage_driving?team=eq.' + encodeURIComponent(team) + '&attempt=eq.' + n, { method: 'DELETE', prefer: 'return=minimal' })); });
+    Promise.all(jobs).then(function () {
+      pending--; var d = driving[team] = driving[team] || [null, null, null];
+      ups.forEach(function (u) { d[u.attempt - 1] = u.score; }); dels.forEach(function (n) { d[n - 1] = null; });
+      delete dDraft[team]; dStatus[team] = { kind: 'ok', text: 'Saved \u2713 \u00b7 best ' + (bestOf(team) == null ? '\u2013' : bestOf(team)) }; render();
+    }, function (e) { pending--; if (e && e.status === 401) return; dStatus[team] = { kind: 'err', text: 'Not saved: ' + (e && e.message ? e.message : 'check your connection') + '. Tap Save to try again.' }; render(); });
+  }
   function go(i) { cur = Math.max(0, Math.min(SCHEDULE.length - 1, i)); render(); }
   [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }); });
 
@@ -342,6 +401,7 @@
     return request('/rest/v1/rpc/get_scrimmage', { method: 'POST', body: {} }).then(function (d) {
       if (!d || d.status !== 'ok') throw new Error('bad'); if (pending) return;
       var next = {}; (d.rows || []).forEach(function (r) { next[r.match_key] = { a: r.score_a, teams: r.teams }; });
+      var nd = {}; (d.driving || []).forEach(function (r) { (nd[r.team] = nd[r.team] || [null, null, null])[r.attempt - 1] = r.score; }); driving = nd;
       missingSql = false; scores = next; if (!quiet) say(''); render();
     }).catch(function (e) {
       if (e && (e.status === 404 || /get_scrimmage/.test(e.message || ''))) { missingSql = true; say('The scrimmage score storage is not set up yet. Run part5_scrimmage.sql in Supabase, then reload.', 'err'); render(); }

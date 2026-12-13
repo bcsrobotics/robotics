@@ -953,6 +953,13 @@
   .coach-form select,.ro-toolbar select{display:block;width:100%;margin-top:6px;padding:11px 13px;border:1px solid rgba(13,27,42,0.2);border-radius:6px;font:inherit;font-size:16px;color:#2b3946;background:#fff;}
   .coach-tabs{display:flex;gap:6px;border-bottom:2px solid rgba(13,27,42,0.1);margin-bottom:28px;}
   .coach-tabs button{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;padding:12px 18px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:18px;letter-spacing:.05em;text-transform:uppercase;color:#566270;cursor:pointer;}
+  .sc-in{width:84px;min-height:42px;text-align:center;font:700 18px 'Barlow Condensed',sans-serif;border:2px solid rgba(13,27,42,.2);border-radius:8px;background:#fff;color:#0d1b2a;}
+  .sc-in.best{background:#e3e9ef;color:#2170b8;}
+  .sc-in:disabled{opacity:.4;}
+  .sc-st{display:block;font-size:13px;color:#566270;} .sc-st:empty{display:none;} .sc-st.ok{color:#17944e;font-weight:600;} .sc-st.err{color:#b3261e;font-weight:600;} .sc-st.warn{color:#5c4400;background:#fff4d6;border-radius:6px;padding:2px 6px;display:inline-block;}
+  .sc-h3{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.06em;font-size:20px;color:#0d1b2a;margin:26px 0 8px;}
+  .sc-table td{vertical-align:middle;} .sc-table .sc-team{font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.03em;}
+  .sc-table tr.sc-round th{background:#0d1b2a;color:#fff;}
   .coach-tabs button[aria-selected="true"]{color:#0d1b2a;border-bottom-color:#378ADD;}
   .ro-toolbar{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;margin-bottom:18px;}
   .ro-toolbar label{font-weight:600;font-size:15px;color:#0d1b2a;min-width:150px;}
@@ -1052,7 +1059,7 @@
   <div class="hero-inner">
     <div class="hero-eyebrow">Coach Tools &middot; Internal Use</div>
     <h1 class="hero-title">Coach Dashboard</h1>
-    <p class="hero-sub">Sign in to manage tournaments, team rosters, and attendance. Student data is private and visible only to signed-in coaches.</p>
+    <p class="hero-sub">Sign in to manage tournaments, team rosters, attendance, and scrimmage scores. Student data is private and visible only to signed-in coaches.</p>
   </div>
 </div>
 
@@ -1076,6 +1083,7 @@
         <button type="button" role="tab" id="tab-tn" aria-selected="true">Tournaments</button>
         <button type="button" role="tab" id="tab-ro" aria-selected="false">Rosters</button>
         <button type="button" role="tab" id="tab-at" aria-selected="false">Attendance</button>
+        <button type="button" role="tab" id="tab-sc" aria-selected="false">Scrimmage</button>
       </div>
 
       <div id="panel-tn">
@@ -1232,6 +1240,27 @@
           </div>
           <button type="button" class="coach-link" id="at-csv">Download attendance CSV</button>
         </div>
+      </div>
+
+      <div id="panel-sc" hidden>
+        <h2 class="section-title">Scrimmage</h2>
+        <p class="body-text">Enter match scores, the two final matches and driving skills here. Each score saves when you leave the box or press Enter, and shows up right away on the scrimmage page and the scrimmage app. Clear a box to remove a score. In each match both teams work together and get the same score.</p>
+        <p class="body-text"><a href="scrimmage.html" target="_blank" rel="noopener">Open scrimmage page</a> &middot; <a href="scrimmage-app.html" target="_blank" rel="noopener">Open phone view</a></p>
+        <p class="coach-msg" id="sc-msg" role="status"></p>
+
+        <h3 class="sc-h3" id="sc-rk-h">Ranking</h3>
+        <div class="coach-table-wrap"><table class="coach-table"><thead><tr><th>Rank</th><th>Team</th><th>Average</th><th>Played</th><th>Total</th></tr></thead><tbody id="sc-rank"></tbody></table></div>
+
+        <h3 class="sc-h3">Matches</h3>
+        <div class="coach-table-wrap"><table class="coach-table sc-table"><tbody id="sc-matches"></tbody></table></div>
+
+        <h3 class="sc-h3">Final matches</h3>
+        <p class="body-text" id="sc-final-hint"></p>
+        <div class="coach-table-wrap"><table class="coach-table sc-table"><tbody id="sc-finals"></tbody></table></div>
+
+        <h3 class="sc-h3">Driving skills</h3>
+        <p class="body-text">Each team gets 3 tries. Best shows the highest of the three.</p>
+        <div class="coach-table-wrap"><table class="coach-table sc-table"><thead><tr><th>Team</th><th>Try 1</th><th>Try 2</th><th>Try 3</th><th>Best</th></tr></thead><tbody id="sc-driving"></tbody></table></div>
       </div>
     </div>
 
@@ -3795,20 +3824,23 @@ var qrcode = function() {
     ro = { teams: [], students: [], members: [], loaded: false };
     editingStudent = null;
     ['ro-teams', 'ro-unassigned'].forEach(function (id) { $(id).textContent = ''; });
-    clearAttendanceData();
+    clearAttendanceData(); clearScrimmage();
     ['s-name', 's-grade', 't-number', 't-season', 't-division'].forEach(function (id) { $(id).value = ''; });
   }
   function showTab(which) {
-    ['tn', 'ro', 'at'].forEach(function (k) {
+    ['tn', 'ro', 'at', 'sc'].forEach(function (k) {
       $('panel-' + k).hidden = k !== which; $('tab-' + k).setAttribute('aria-selected', String(k === which));
     });
     if (which !== 'at') stopAtPolling();
     if (which === 'ro') loadRosters();   // always fetch fresh data when the tab is opened
     if (which === 'at') openAttendance();
+    if (which === 'sc') openScrimmage();
+    if (which !== 'sc') stopScPolling();
   }
   $('tab-tn').addEventListener('click', function () { showTab('tn'); });
   $('tab-ro').addEventListener('click', function () { showTab('ro'); });
   $('tab-at').addEventListener('click', function () { showTab('at'); });
+  $('tab-sc').addEventListener('click', function () { showTab('sc'); });
 
   function seasonList() { var seen = {}; ro.teams.forEach(function (t) { seen[t.season] = true; }); return Object.keys(seen).sort().reverse(); }
   function fillSeasons() {
@@ -4242,6 +4274,135 @@ var qrcode = function() {
   });
   $('qr-full-close').addEventListener('click', closeFull);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('qr-full').hidden) closeFull(); });
+
+  // ---------- Scrimmage ----------
+  var SC_TEAMS = ["16158A", "16158B", "16158M", "16158X"];
+  var SC_SCHEDULE = [{"key": "m1", "round": "Round 1", "a": "16158A", "b": "16158B"}, {"key": "m2", "round": "Round 1", "a": "16158M", "b": "16158X"}, {"key": "m3", "round": "Round 1", "a": "16158A", "b": "16158M"}, {"key": "m4", "round": "Round 1", "a": "16158B", "b": "16158X"}, {"key": "m5", "round": "Round 1", "a": "16158A", "b": "16158X"}, {"key": "m6", "round": "Round 1", "a": "16158B", "b": "16158M"}, {"key": "m7", "round": "Round 2", "a": "16158X", "b": "16158A"}, {"key": "m8", "round": "Round 2", "a": "16158M", "b": "16158B"}, {"key": "m9", "round": "Round 2", "a": "16158B", "b": "16158A"}, {"key": "m10", "round": "Round 2", "a": "16158X", "b": "16158M"}, {"key": "m11", "round": "Round 2", "a": "16158M", "b": "16158A"}, {"key": "m12", "round": "Round 2", "a": "16158X", "b": "16158B"}];
+  var sc = { scores: {}, driving: {}, built: false, timer: null, pending: 0, finalNow: [null, null], matches: {}, finals: {}, drive: {} };
+  function scInt(v) { return /^\d{1,4}$/.test(String(v).trim()); }
+  function scInput(label, cls) { var i = mk('input', 'sc-in' + (cls ? ' ' + cls : '')); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.max = '9999'; i.step = '1'; i.placeholder = '–'; i.setAttribute('aria-label', label); return i; }
+  function scStatus(node, text, kind) { node.textContent = text || ''; node.className = 'sc-st' + (kind ? ' ' + kind : ''); }
+  function clearScrimmage() { stopScPolling(); sc.scores = {}; sc.driving = {}; ['sc-rank', 'sc-matches', 'sc-finals', 'sc-driving'].forEach(function (id) { $(id).textContent = ''; }); sc.built = false; sc.matches = {}; sc.finals = {}; sc.drive = {}; setMsg('sc-msg', ''); }
+  function stopScPolling() { if (sc.timer) { clearInterval(sc.timer); sc.timer = null; } }
+  function scCompute() {
+    var st = {}; SC_TEAMS.forEach(function (t) { st[t] = { team: t, games: 0, total: 0, best: 0 }; });
+    var done = 0;
+    SC_SCHEDULE.forEach(function (m) { var s = sc.scores[m.key]; if (!s) return; done++; [m.a, m.b].forEach(function (t) { var r = st[t]; r.games++; r.total += s.a; if (s.a > r.best) r.best = s.a; }); });
+    var list = SC_TEAMS.map(function (t) { var r = st[t]; r.avg = r.games ? r.total / r.games : 0; return r; });
+    list.sort(function (p, q) { if (Math.abs(q.avg - p.avg) > 1e-9) return q.avg - p.avg; if (q.best !== p.best) return q.best - p.best; return SC_TEAMS.indexOf(p.team) - SC_TEAMS.indexOf(q.team); });
+    list.forEach(function (r, i) { var prev = list[i - 1]; r.rank = (i > 0 && Math.abs(prev.avg - r.avg) <= 1e-9 && prev.best === r.best) ? prev.rank : i + 1; });
+    return { list: list, done: done, complete: done === SC_SCHEDULE.length };
+  }
+  function scBest(team) { var v = (sc.driving[team] || []).filter(function (x) { return x != null; }); return v.length ? Math.max.apply(null, v) : null; }
+  function openScrimmage() {
+    if (!sc.built) scBuild();
+    scLoad().then(function () { if (!sc.timer) sc.timer = setInterval(function () { if (!sc.pending && !document.querySelector('#panel-sc input:focus')) scLoad(true); }, 15000); });
+  }
+  function scBuild() {
+    var body = $('sc-matches'), round = '';
+    body.textContent = '';
+    SC_SCHEDULE.forEach(function (m, i) {
+      if (m.round !== round) { round = m.round; var rh = mk('tr', 'sc-round'), th = mk('th', '', round); th.colSpan = 3; rh.appendChild(th); body.appendChild(rh); }
+      var tr = mk('tr'), n = mk('td', '', 'Match ' + (i + 1)), t = mk('td', 'sc-team', m.a + ' + ' + m.b), c = mk('td');
+      var inp = scInput('Score for ' + m.a + ' and ' + m.b + ', match ' + (i + 1)), st = mk('span', 'sc-st'); st.setAttribute('role', 'status');
+      c.appendChild(inp); c.appendChild(st); tr.appendChild(n); tr.appendChild(t); tr.appendChild(c); body.appendChild(tr);
+      sc.matches[m.key] = { inp: inp, st: st };
+      inp.addEventListener('change', function () { scSave(m.key, inp, st, null); });
+    });
+    var fb = $('sc-finals'); fb.textContent = '';
+    [['f1', 'Final 1', 'Top two teams'], ['f2', 'Final 2', 'Teams ranked 3 and 4']].forEach(function (f) {
+      var tr = mk('tr'), n = mk('td', '', f[1] + ' · ' + f[2]), t = mk('td', 'sc-team', '–'), c = mk('td');
+      var inp = scInput(f[1] + ' alliance score'), st = mk('span', 'sc-st'); st.setAttribute('role', 'status');
+      c.appendChild(inp); c.appendChild(st); tr.appendChild(n); tr.appendChild(t); tr.appendChild(c); fb.appendChild(tr);
+      sc.finals[f[0]] = { inp: inp, st: st, who: t };
+      inp.addEventListener('change', function () { scSave(f[0], inp, st, f[0] === 'f1' ? 0 : 1); });
+    });
+    var db = $('sc-driving'); db.textContent = '';
+    SC_TEAMS.forEach(function (team) {
+      var tr = mk('tr'), th = mk('td', 'sc-team', team); tr.appendChild(th);
+      var tries = [], st = mk('span', 'sc-st'); st.setAttribute('role', 'status');
+      for (var k = 1; k <= 3; k++) (function (k) {
+        var td = mk('td'), i = scInput(team + ' driving try ' + k); td.appendChild(i); tr.appendChild(td); tries.push(i);
+        i.addEventListener('change', function () { scSaveDrive(team, k, i, st); });
+      })(k);
+      var bt = mk('td'), best = scInput(team + ' best driving score', 'best'); best.readOnly = true; best.tabIndex = -1; bt.appendChild(best); bt.appendChild(st); tr.appendChild(bt);
+      db.appendChild(tr); sc.drive[team] = { tries: tries, best: best, st: st };
+    });
+    sc.built = true;
+  }
+  function scRender() {
+    var c = scCompute();
+    $('sc-rk-h').textContent = c.complete ? 'Final ranking' : 'Ranking' + (c.done ? ' (live, ' + c.done + ' of ' + SC_SCHEDULE.length + ' matches)' : '');
+    var rb = $('sc-rank'); rb.textContent = '';
+    c.list.forEach(function (r) {
+      var tied = c.list.filter(function (x) { return x.rank === r.rank; }).length > 1, tr = mk('tr');
+      [c.done ? (tied ? 'T-' : '') + r.rank : '–', r.team, r.games ? (Math.round(r.avg * 100) / 100).toFixed(2) : '–', r.games + ' of ' + 2 * (SC_TEAMS.length - 1), String(r.total)].forEach(function (v) { tr.appendChild(mk('td', '', v)); });
+      rb.appendChild(tr);
+    });
+    function put(inp, v) { if (document.activeElement === inp || inp.dataset.dirty) return; var s = v == null ? '' : String(v); if (inp.value !== s) inp.value = s; }
+    SC_SCHEDULE.forEach(function (m) { var s = sc.scores[m.key]; put(sc.matches[m.key].inp, s ? s.a : null); });
+    var lst = c.list, tie = lst[1].rank === lst[2].rank; sc.finalNow = [null, null];
+    if (c.complete && !tie) sc.finalNow = [[lst[0].team, lst[1].team], [lst[2].team, lst[3].team]];
+    ['f1', 'f2'].forEach(function (k, idx) {
+      var f = sc.finals[k], al = sc.finalNow[idx], s = sc.scores[k];
+      f.who.textContent = al ? al.join(' + ') : (c.complete && tie ? 'To be decided' : 'Waiting for rankings'); f.inp.disabled = !al; put(f.inp, s ? s.a : null);
+      var stale = !!(al && s && s.teams && s.teams.split('+').sort().join('+') !== al.slice().sort().join('+'));
+      if (stale) scStatus(f.st, 'Ranking changed since this score was entered (' + s.teams.replace('+', ' + ') + '). Please check it.', 'warn');
+      else if (f.st.className.indexOf('warn') > -1) scStatus(f.st, '');
+    });
+    $('sc-final-hint').textContent = !c.complete ? 'The final matches open once all ' + SC_SCHEDULE.length + ' matches are scored (' + c.done + ' so far). The top two teams team up, and so do ranks 3 and 4.'
+      : tie ? 'Ranks 2 and 3 are tied, so the alliances are not set. Please decide the tie first.' : 'Alliances are set from the final ranking. Enter each alliance’s combined score.';
+    SC_TEAMS.forEach(function (t) {
+      var d = sc.drive[t], vals = sc.driving[t] || [];
+      d.tries.forEach(function (i, k) { put(i, vals[k]); });
+      var b = scBest(t); d.best.value = b == null ? '' : String(b);
+    });
+  }
+  function scLoad(quiet) {
+    if (sc.pending) return Promise.resolve();
+    return request('/rest/v1/rpc/get_scrimmage', { method: 'POST', body: {} }).then(function (d) {
+      if (!d || d.status !== 'ok') throw new Error('bad'); if (sc.pending) return;
+      var next = {}; (d.rows || []).forEach(function (r) { next[r.match_key] = { a: r.score_a, teams: r.teams }; });
+      var nd = {}; (d.driving || []).forEach(function (r) { (nd[r.team] = nd[r.team] || [null, null, null])[r.attempt - 1] = r.score; });
+      sc.scores = next; sc.driving = nd; if (!quiet) setMsg('sc-msg', ''); scRender();
+    }).catch(function (err) {
+      if (err && (err.status === 404 || /get_scrimmage/.test(err.message || ''))) setMsg('sc-msg', 'The scrimmage tables are not set up yet. Run part5_scrimmage.sql in Supabase, then reload.', true);
+      else if (!quiet) setMsg('sc-msg', 'Could not load scrimmage scores: ' + (err && err.message), true);
+    });
+  }
+  function scFail(st, err) { if (err && err.status === 401) return; scStatus(st, 'Not saved: ' + (err && err.message ? err.message : 'check your connection') + '. Try again.', 'err'); }
+  function scSave(key, inp, st, finalIdx) {
+    var v = inp.value.trim(); inp.dataset.dirty = '1';
+    function fin(msg, kind) { delete inp.dataset.dirty; scStatus(st, msg, kind); scRender(); }
+    if (v === '') {
+      if (!sc.scores[key]) { delete inp.dataset.dirty; scStatus(st, ''); return; }
+      scStatus(st, 'Removing…'); sc.pending++;
+      authed('/rest/v1/scrimmage_scores?match_key=eq.' + encodeURIComponent(key), { method: 'DELETE', prefer: 'return=minimal' })
+        .then(function () { sc.pending--; delete sc.scores[key]; fin('Removed', 'ok'); }, function (e) { sc.pending--; scFail(st, e); });
+      return;
+    }
+    if (!scInt(v)) { scStatus(st, 'Whole numbers from 0 to 9999 only.', 'warn'); return; }
+    var body = { match_key: key, score_a: parseInt(v, 10) }, al = null;
+    if (finalIdx != null) { al = sc.finalNow[finalIdx]; if (!al) { scStatus(st, 'Alliances are not set yet.', 'warn'); return; } body.teams = al.join('+'); }
+    scStatus(st, 'Saving…'); sc.pending++;
+    authed('/rest/v1/scrimmage_scores?on_conflict=match_key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: body })
+      .then(function () { sc.pending--; sc.scores[key] = { a: body.score_a, teams: body.teams || null }; fin('Saved ✓', 'ok'); }, function (e) { sc.pending--; scFail(st, e); });
+  }
+  function scSaveDrive(team, n, inp, st) {
+    var v = inp.value.trim(); inp.dataset.dirty = '1';
+    function fin(msg, kind) { delete inp.dataset.dirty; scStatus(st, msg, kind); scRender(); }
+    if (v === '') {
+      if (!(sc.driving[team] && sc.driving[team][n - 1] != null)) { delete inp.dataset.dirty; scStatus(st, ''); return; }
+      scStatus(st, 'Removing…'); sc.pending++;
+      authed('/rest/v1/scrimmage_driving?team=eq.' + encodeURIComponent(team) + '&attempt=eq.' + n, { method: 'DELETE', prefer: 'return=minimal' })
+        .then(function () { sc.pending--; sc.driving[team][n - 1] = null; fin('Try ' + n + ' removed', 'ok'); }, function (e) { sc.pending--; scFail(st, e); });
+      return;
+    }
+    if (!scInt(v)) { scStatus(st, 'Whole numbers from 0 to 9999 only.', 'warn'); return; }
+    var a = parseInt(v, 10); scStatus(st, 'Saving…'); sc.pending++;
+    authed('/rest/v1/scrimmage_driving?on_conflict=team,attempt', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: { team: team, attempt: n, score: a } })
+      .then(function () { sc.pending--; (sc.driving[team] = sc.driving[team] || [null, null, null])[n - 1] = a; fin('Try ' + n + ' saved ✓ · best ' + scBest(team), 'ok'); }, function (e) { sc.pending--; scFail(st, e); });
+  }
 
   // ----- CSV of attendance for the chosen season -----
   $('a-season').addEventListener('change', function () { $('at-csv').textContent = 'Download attendance CSV (' + $('a-season').value + ')'; });
