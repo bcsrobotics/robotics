@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scrimmage — BCS Robotics App</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scrimmage">
+<link rel="manifest" href="manifest-scrimmage.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#eef1f4;--surface:#ffffff;--text:#2b3946;--muted:#566270;--strong:#0d1b2a;--accent:#378ADD;--accent-dark:#2170b8;--border:rgba(13,27,42,.14);--chip:#e3e9ef;--yes:#17944e;--warn:#fff4d6;--warnfg:#5c4400;--errbg:#fde8e6;--errfg:#b3261e;--gold:#b8860b;}
+  @media (prefers-color-scheme: dark){:root{--bg:#0b1520;--surface:#142333;--text:#d5dee8;--muted:#9fb0c1;--strong:#ffffff;--accent:#5aa6ee;--accent-dark:#7bb8ec;--border:rgba(255,255,255,.18);--chip:#1d3146;--yes:#2fb36a;--warn:#3a2f0b;--warnfg:#ffe9a8;--errbg:#3d1815;--errfg:#ff9a92;--gold:#e6c25a;}}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;min-height:100dvh;line-height:1.45;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain;}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+  button{font:inherit;color:inherit;}
+  .topbar{position:sticky;top:0;z-index:20;background:#0d1b2a;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px;}
+  .topbar img{width:38px;height:38px;object-fit:contain;flex-shrink:0;}
+  .tb-text{flex:1;min-width:0;}
+  .tb-eyebrow{font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#7bb8ec;}
+  .tb-title{font:900 22px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;}
+  .pill{background:none;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:7px 14px;min-height:36px;font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;}
+  main{max-width:640px;margin:0 auto;padding:14px 14px calc(92px + env(safe-area-inset-bottom));}
+  .msg{font-weight:600;border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--chip);color:var(--strong);} .msg:empty{display:none;} .msg.err{background:var(--errbg);color:var(--errfg);} .msg.warn{background:var(--warn);color:var(--warnfg);}
+  .view[hidden]{display:none;}
+  h2{font:900 26px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--strong);margin-bottom:4px;}
+  .sub{color:var(--muted);font-size:15px;margin-bottom:12px;}
+  .bar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin:6px 0 14px;} .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px;}
+  .entry .where{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+  .entry .teams{font:900 30px/1.1 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--strong);margin:4px 0 2px;}
+  .entry .note{color:var(--muted);font-size:14px;margin-bottom:10px;}
+  .scorebox{width:100%;min-height:84px;text-align:center;font:900 56px 'Barlow Condensed',sans-serif;border:3px solid var(--border);border-radius:16px;background:var(--bg);color:var(--strong);}
+  .scorebox:focus{border-color:var(--accent);outline:none;}
+  .scorebox:read-only{border-style:dashed;}
+  .scorebox:disabled{opacity:.4;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+  .btn{min-height:54px;border-radius:14px;font:800 19px 'Barlow Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase;border:2px solid var(--accent-dark);background:transparent;color:var(--accent-dark);cursor:pointer;}
+  .btn.primary{background:#2170b8;border-color:#2170b8;color:#fff;}
+  .btn[disabled]{opacity:.4;cursor:default;}
+  .btn.wide{grid-column:1/-1;}
+  .linkish{background:none;border:0;color:var(--accent-dark);font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:10px 0;margin-top:6px;cursor:pointer;}
+  .st{margin-top:8px;font-size:14px;min-height:0;color:var(--muted);} .st:empty{display:none;} .st.ok{color:var(--yes);font-weight:600;} .st.err{color:var(--errfg);font-weight:600;} .st.warn{color:var(--warnfg);background:var(--warn);border-radius:8px;padding:4px 9px;}
+  .list{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;}
+  .list h3{font:800 16px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:#0d1b2a;padding:8px 14px;}
+  .li{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;background:none;border:0;border-bottom:1px solid var(--border);text-align:left;cursor:pointer;}
+  .li:last-child{border-bottom:0;}
+  .li[aria-current="true"]{background:var(--chip);box-shadow:inset 4px 0 0 var(--accent);}
+  .li .n{font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-dark);width:84px;white-space:nowrap;flex-shrink:0;}
+  .li .t{flex:1;font:800 19px 'Barlow Condensed',sans-serif;color:var(--strong);}
+  .li .v{font:900 24px 'Barlow Condensed',sans-serif;color:var(--strong);min-width:48px;text-align:right;} .li .v.none{color:var(--muted);font-weight:600;}
+  .rk{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 16px;margin-bottom:10px;}
+  .rk.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+  .rk .pos{font:900 36px 'Barlow Condensed',sans-serif;color:var(--accent-dark);width:58px;flex-shrink:0;}
+  .rk .who{flex:1;min-width:0;} .rk .tn{font:900 26px 'Barlow Condensed',sans-serif;letter-spacing:.03em;color:var(--strong);line-height:1.1;} .rk .meta{font-size:14px;color:var(--muted);}
+  .rk .avg{text-align:right;font:900 34px 'Barlow Condensed',sans-serif;color:var(--strong);line-height:1;} .rk .avg small{display:block;font:600 12px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);}
+  .rk.idle{opacity:.55;}
+  .fine{color:var(--muted);font-size:13px;margin:6px 2px 14px;}
+  .final .who{font:900 28px/1.15 'Barlow Condensed',sans-serif;color:var(--strong);}
+  .final.stale{border-color:var(--gold);}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);}
+  .tabbar-in{display:grid;grid-template-columns:repeat(3,1fr);max-width:640px;margin:0 auto;}
+  .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;background:none;border:0;font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;}
+  .tab[aria-selected="true"]{color:var(--accent-dark);}
+  .tab svg{width:24px;height:24px;}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;} .scrim[hidden],.sheet[hidden]{display:none;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;background:var(--surface);border-radius:20px 20px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom));z-index:50;}
+  .sheet h2{margin-bottom:6px;}
+  .sheet label{display:block;font-weight:600;margin:10px 0 0;color:var(--strong);}
+  .sheet input{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;font:inherit;font-size:17px;border:2px solid var(--border);border-radius:12px;background:var(--bg);color:var(--strong);}
+  .sheet .row2{margin-top:16px;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <img src="icon-192.png" alt="">
+  <div class="tb-text"><div class="tb-eyebrow">Team 16158 · Internal</div><div class="tb-title">Scrimmage</div></div>
+  <button type="button" class="pill" id="auth">Sign in</button>
+</header>
+<main>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+  <section class="view" id="v-score" aria-label="Score matches">
+    <h2 id="sc-h">Score matches</h2>
+    <p class="sub" id="sc-sub"></p>
+    <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+    <div class="card entry" id="entry"></div>
+    <div id="mlist"></div>
+  </section>
+
+  <section class="view" id="v-rank" aria-label="Ranking" hidden>
+    <h2 id="rk-h">Ranking</h2>
+    <p class="sub" id="rk-sub"></p>
+    <div id="rk"></div>
+    <p class="fine">Ranked by average score. If averages are equal, the team with the higher best single match ranks first; teams still equal share a rank.</p>
+  </section>
+
+  <section class="view" id="v-final" aria-label="Final matches" hidden>
+    <h2>Final matches</h2>
+    <p class="sub" id="fn-sub"></p>
+    <div id="fn"></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Sections"><div class="tabbar-in" role="tablist">
+  <button type="button" class="tab" role="tab" data-tab="score" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Score</button>
+  <button type="button" class="tab" role="tab" data-tab="rank" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>Ranking</button>
+  <button type="button" class="tab" role="tab" data-tab="final" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h13l-2 4 2 4H5"/></svg>Finals</button>
+</div></nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-h">
+  <h2 id="sh-h">Coach sign-in</h2>
+  <p class="sub">Only coaches can enter scores. Use the same email and password as the coach dashboard.</p>
+  <form id="login-form">
+    <label for="email">Email</label><input type="email" id="email" required autocomplete="username" autocapitalize="none">
+    <label for="password">Password</label><input type="password" id="password" required autocomplete="current-password">
+    <p class="msg err" id="login-msg" role="alert" style="margin-top:12px"></p>
+    <div class="row2"><button type="button" class="btn" id="cancel">Cancel</button><button type="submit" class="btn primary">Sign in</button></div>
+  </form>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var SB_URL = 'https://eggquuvpcrlkyxjimgfr.supabase.co';
+  var SB_KEY = 'sb_publishable_GbnZ2QW-H72gxNnv9u8IFA_-9xSmPik';
+  var STORE = 'bcs_coach_session';
+  var TEAMS = ["16158A", "16158B", "16158M", "16158X"];
+  var SCHEDULE = [{"key": "m1", "round": "Round 1", "a": "16158A", "b": "16158B"}, {"key": "m2", "round": "Round 1", "a": "16158M", "b": "16158X"}, {"key": "m3", "round": "Round 1", "a": "16158A", "b": "16158M"}, {"key": "m4", "round": "Round 1", "a": "16158B", "b": "16158X"}, {"key": "m5", "round": "Round 1", "a": "16158A", "b": "16158X"}, {"key": "m6", "round": "Round 1", "a": "16158B", "b": "16158M"}, {"key": "m7", "round": "Round 2", "a": "16158X", "b": "16158A"}, {"key": "m8", "round": "Round 2", "a": "16158M", "b": "16158B"}, {"key": "m9", "round": "Round 2", "a": "16158B", "b": "16158A"}, {"key": "m10", "round": "Round 2", "a": "16158X", "b": "16158M"}, {"key": "m11", "round": "Round 2", "a": "16158M", "b": "16158A"}, {"key": "m12", "round": "Round 2", "a": "16158X", "b": "16158B"}];                     // [{key:'m1', round:'Round 1', a:'16158A', b:'16158B'}, ...]
+  var START = '';          // optional 24-hour start time such as '16:00' to show clock times; '' hides them
+  var MATCH_MIN = 8, CHANGEOVER_MIN = 4;
+
+  var session = null; try { session = JSON.parse(sessionStorage.getItem(STORE) || 'null'); } catch (e) {}
+  var scores = {}, missingSql = false, pending = 0, tab = 'score', cur = -1, draft = {}, status = {}, finalNow = [null, null];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function say(text, kind) { var m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+  function canEdit() { return !!session && !missingSql; }
+  function isInt(v) { return /^\d{1,4}$/.test(String(v).trim()); }
+
+  // ---------- sign-in ----------
+  function saveSession(s) { session = s; try { if (s) sessionStorage.setItem(STORE, JSON.stringify(s)); else sessionStorage.removeItem(STORE); } catch (e) {} }
+  function pickSession(d) { return { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: d.expires_at || (Math.floor(Date.now() / 1000) + (d.expires_in || 3600)), user: { id: d.user.id, email: d.user.email } }; }
+  function errText(data, status) { var m = data && (data.msg || data.message || data.error_description || data.error); return m ? String(m) : 'Request failed (' + status + ')'; }
+  function request(path, opts, token) {
+    opts = opts || {};
+    var headers = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (opts.prefer) headers.Prefer = opts.prefer;
+    return fetch(SB_URL + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined }).then(function (res) {
+      return res.text().then(function (t) {
+        var data = null; try { data = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!res.ok) { var err = new Error(errText(data, res.status)); err.status = res.status; throw err; }
+        return data;
+      });
+    });
+  }
+  function getToken() {
+    if (!session) return Promise.reject(new Error('Not signed in'));
+    if (session.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(session.access_token);
+    return request('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } }).then(function (d) { saveSession(pickSession(d)); return session.access_token; });
+  }
+  function authed(path, opts) {
+    return getToken().then(function (t) { return request(path, opts, t); }).catch(function (err) { if (err.status === 401) { saveSession(null); render(); openSheet('Your session expired. Please sign in again.'); } throw err; });
+  }
+  function verifyCoach() { return authed('/rest/v1/profiles?select=role&id=eq.' + encodeURIComponent(session.user.id)).then(function (rows) { if (!rows || !rows.length) throw new Error('NOT_COACH'); }); }
+  function openSheet(text) { $('scrim').hidden = false; $('sheet').hidden = false; var m = $('login-msg'); m.textContent = text || ''; $('email').focus(); }
+  function closeSheet() { $('scrim').hidden = true; $('sheet').hidden = true; }
+  $('auth').addEventListener('click', function () {
+    if (session) { var t = session.access_token; request('/auth/v1/logout', { method: 'POST' }, t).catch(function () {}); saveSession(null); render(); }
+    else openSheet('');
+  });
+  $('cancel').addEventListener('click', closeSheet); $('scrim').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault(); var m = $('login-msg'); m.textContent = 'Signing in…';
+    request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: $('email').value.trim(), password: $('password').value } })
+      .then(function (d) { saveSession(pickSession(d)); return verifyCoach(); })
+      .then(function () { $('password').value = ''; closeSheet(); render(); })
+      .catch(function (err) { saveSession(null); m.textContent = err.message === 'NOT_COACH' ? 'This account is not set up as a coach.' : err.message; });
+  });
+
+  // ---------- ranking ----------
+  function compute() {
+    var st = {}; TEAMS.forEach(function (t) { st[t] = { team: t, games: 0, total: 0, best: 0 }; });
+    var done = 0;
+    SCHEDULE.forEach(function (m) {
+      var s = scores[m.key]; if (!s) return; done++;               // both teams in a match get the same score
+      [m.a, m.b].forEach(function (t) { var r = st[t]; r.games++; r.total += s.a; if (s.a > r.best) r.best = s.a; });
+    });
+    var list = TEAMS.map(function (t) { var r = st[t]; r.avg = r.games ? r.total / r.games : 0; return r; });
+    list.sort(function (p, q) {
+      if (Math.abs(q.avg - p.avg) > 1e-9) return q.avg - p.avg;
+      if (q.best !== p.best) return q.best - p.best;
+      return TEAMS.indexOf(p.team) - TEAMS.indexOf(q.team);
+    });
+    function same(p, q) { return Math.abs(q.avg - p.avg) <= 1e-9 && q.best === p.best; }
+    list.forEach(function (r, i) { r.rank = (i > 0 && same(list[i - 1], r)) ? list[i - 1].rank : i + 1; });
+    return { list: list, done: done, complete: done === SCHEDULE.length };
+  }
+  function avgText(r) { return r.games ? (Math.round(r.avg * 100) / 100).toFixed(2) : '–'; }
+  function clockText(i) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(START); if (!m) return '';
+    var t = (+m[1]) * 60 + (+m[2]) + i * (MATCH_MIN + CHANGEOVER_MIN), h = Math.floor(t / 60) % 24, mm = t % 60;
+    return (h % 12 || 12) + ':' + (mm < 10 ? '0' : '') + mm + (h >= 12 ? ' PM' : ' AM');
+  }
+  function firstOpen() { for (var i = 0; i < SCHEDULE.length; i++) if (!scores[SCHEDULE[i].key]) return i; return SCHEDULE.length - 1; }
+
+  // ---------- rendering ----------
+  function render() {
+    var c = compute(); $('auth').textContent = session ? 'Sign out' : 'Sign in';
+    if (cur < 0) cur = firstOpen();
+    // tabs
+    [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+    ['score', 'rank', 'final'].forEach(function (t) { $('v-' + t).hidden = tab !== t; });
+    renderScore(c); renderRank(c); renderFinal(c);
+  }
+  function renderScore(c) {
+    $('sc-sub').textContent = c.done + ' of ' + SCHEDULE.length + ' matches scored' + (canEdit() ? '' : (missingSql ? '' : ' · read-only (sign in to enter scores)'));
+    $('bar').style.width = Math.round(c.done / SCHEDULE.length * 100) + '%';
+    var m = SCHEDULE[cur], box = $('entry'); box.textContent = '';
+    var ck = clockText(cur);
+    box.appendChild(el('div', 'where', 'Match ' + (cur + 1) + ' of ' + SCHEDULE.length + ' · ' + m.round + (ck ? ' · ' + ck : '')));
+    box.appendChild(el('div', 'teams', m.a + ' + ' + m.b));
+    box.appendChild(el('div', 'note', 'Both teams work together and get this score.'));
+    var inp = el('input', 'scorebox'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.pattern = '[0-9]*'; inp.maxLength = 4; inp.placeholder = '–'; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', 'Score for ' + m.a + ' and ' + m.b + ', match ' + (cur + 1)); inp.readOnly = !canEdit();
+    var saved = scores[m.key] ? String(scores[m.key].a) : '';
+    inp.value = draft[m.key] != null ? draft[m.key] : saved;
+    inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); draft[m.key] = inp.value; });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveMatch(true); } });
+    box.appendChild(inp);
+    var st = el('div', 'st' + (status[m.key] ? ' ' + status[m.key].kind : ''), status[m.key] ? status[m.key].text : ''); st.setAttribute('role', 'status'); box.appendChild(st);
+    var r = el('div', 'row2');
+    var prev = el('button', 'btn', '‹ Previous'); prev.type = 'button'; prev.disabled = cur === 0; prev.addEventListener('click', function () { go(cur - 1); });
+    var next = el('button', 'btn', 'Next ›'); next.type = 'button'; next.disabled = cur === SCHEDULE.length - 1; next.addEventListener('click', function () { go(cur + 1); });
+    r.appendChild(prev); r.appendChild(next);
+    var save = el('button', 'btn primary wide', cur === SCHEDULE.length - 1 ? 'Save score' : 'Save & next match'); save.type = 'button'; save.disabled = !canEdit(); save.addEventListener('click', function () { saveMatch(true); });
+    r.appendChild(save); box.appendChild(r);
+    if (canEdit() && scores[m.key]) { var cl = el('button', 'linkish', 'Clear this score'); cl.type = 'button'; cl.addEventListener('click', function () { clearMatch(); }); box.appendChild(cl); }
+    if (!session && !missingSql) { var si = el('button', 'linkish', 'Coach sign-in to enter scores'); si.type = 'button'; si.addEventListener('click', function () { openSheet(''); }); box.appendChild(si); }
+    // list
+    var list = $('mlist'); list.textContent = ''; var wrap = el('div', 'list'), round = '';
+    SCHEDULE.forEach(function (x, i) {
+      if (x.round !== round) { round = x.round; wrap.appendChild(el('h3', '', round)); }
+      var b = el('button', 'li'); b.type = 'button'; if (i === cur) b.setAttribute('aria-current', 'true');
+      b.appendChild(el('span', 'n', 'Match ' + (i + 1))); b.appendChild(el('span', 't', x.a + ' + ' + x.b));
+      var s = scores[x.key]; b.appendChild(el('span', 'v' + (s ? '' : ' none'), s ? String(s.a) : '–'));
+      b.addEventListener('click', function () { go(i); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      wrap.appendChild(b);
+    });
+    list.appendChild(wrap);
+  }
+  function renderRank(c) {
+    $('rk-h').textContent = c.complete ? 'Final ranking' : 'Ranking';
+    $('rk-sub').textContent = !c.done ? 'The ranking starts as soon as the first match score is entered.' : c.complete ? 'FINAL ranking – all 12 matches are scored.' : 'Live ranking after ' + c.done + ' of ' + SCHEDULE.length + ' matches.';
+    var box = $('rk'); box.textContent = '';
+    c.list.forEach(function (r) {
+      var tied = c.list.filter(function (x) { return x.rank === r.rank; }).length > 1;
+      var d = el('div', 'rk' + (c.done && r.rank === 1 ? ' top' : '') + (c.done ? '' : ' idle'));
+      d.appendChild(el('div', 'pos', c.done ? (tied ? 'T-' : '') + r.rank : '–'));
+      var w = el('div', 'who'); w.appendChild(el('div', 'tn', r.team)); w.appendChild(el('div', 'meta', r.games + ' of ' + 2 * (TEAMS.length - 1) + ' played · total ' + r.total)); d.appendChild(w);
+      var a = el('div', 'avg', avgText(r)); a.appendChild(el('small', '', 'Average')); d.appendChild(a);
+      box.appendChild(d);
+    });
+  }
+  function renderFinal(c) {
+    var lst = c.list, tie = lst[1].rank === lst[2].rank;
+    finalNow = [null, null]; if (c.complete && !tie) finalNow = [[lst[0].team, lst[1].team], [lst[2].team, lst[3].team]];
+    $('fn-sub').textContent = !c.complete ? 'Opens when all ' + SCHEDULE.length + ' matches are scored (' + c.done + ' so far). The top two teams team up, and so do ranks 3 and 4.'
+      : tie ? 'Ranks 2 and 3 are tied, so the alliances are not set. Please decide the tie, or ask the coach.'
+      : 'Each alliance plays one match and gets one combined score.' + (canEdit() ? '' : ' Sign in to enter scores.');
+    var box = $('fn'); box.textContent = '';
+    [['f1', 'Final 1', 'Top two teams'], ['f2', 'Final 2', 'Ranked 3rd and 4th']].forEach(function (f, i) {
+      var al = finalNow[i], s = scores[f[0]];
+      var stale = !!(al && s && s.teams && s.teams.split('+').sort().join('+') !== al.slice().sort().join('+'));
+      var card = el('div', 'card final' + (stale ? ' stale' : ''));
+      var wh = el('div', 'entry'); wh.appendChild(el('div', 'where', f[1] + ' · ' + f[2])); card.appendChild(wh);
+      card.appendChild(el('div', 'who', al ? al.join(' + ') : (c.complete && tie ? 'To be decided' : 'Waiting for rankings')));
+      var inp = el('input', 'scorebox'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.pattern = '[0-9]*'; inp.maxLength = 4; inp.placeholder = '–'; inp.autocomplete = 'off';
+      inp.style.marginTop = '10px'; inp.setAttribute('aria-label', f[1] + ' alliance score'); inp.disabled = !al; inp.readOnly = !canEdit();
+      inp.value = draft[f[0]] != null ? draft[f[0]] : (s ? String(s.a) : '');
+      inp.addEventListener('input', function () { inp.value = inp.value.replace(/\D/g, ''); draft[f[0]] = inp.value; });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveFinal(f[0]); } });
+      card.appendChild(inp);
+      var stt = status[f[0]] || (stale ? { kind: 'warn', text: 'Ranking changed since this score was entered (' + s.teams.replace('+', ' + ') + '). Please check it.' } : null);
+      var st = el('div', 'st' + (stt ? ' ' + stt.kind : ''), stt ? stt.text : ''); st.setAttribute('role', 'status'); card.appendChild(st);
+      var save = el('button', 'btn primary', 'Save score'); save.type = 'button'; save.style.cssText = 'width:100%;margin-top:12px'; save.disabled = !al || !canEdit(); save.addEventListener('click', function () { saveFinal(f[0]); });
+      card.appendChild(save);
+      if (canEdit() && s) { var cl = el('button', 'linkish', 'Clear this score'); cl.type = 'button'; cl.addEventListener('click', function () { clearKey(f[0]); }); card.appendChild(cl); }
+      box.appendChild(card);
+    });
+  }
+  function go(i) { cur = Math.max(0, Math.min(SCHEDULE.length - 1, i)); render(); }
+  [].forEach.call(document.querySelectorAll('.tab'), function (b) { b.addEventListener('click', function () { tab = b.dataset.tab; render(); window.scrollTo(0, 0); }); });
+
+  // ---------- saving ----------
+  function setStatus(key, text, kind) { if (text) status[key] = { text: text, kind: kind || '' }; else delete status[key]; }
+  function pushScore(body) { pending++; return authed('/rest/v1/scrimmage_scores?on_conflict=match_key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: body }).then(function () { pending--; }, function (e) { pending--; throw e; }); }
+  function deleteScore(key) { pending++; return authed('/rest/v1/scrimmage_scores?match_key=eq.' + encodeURIComponent(key), { method: 'DELETE', prefer: 'return=minimal' }).then(function () { pending--; }, function (e) { pending--; throw e; }); }
+  function failed(key, e) { if (e && e.status === 401) return; setStatus(key, 'Not saved: ' + (e && e.message ? e.message : 'check your connection') + '. Tap Save to try again.', 'err'); render(); }
+  function saveMatch(advance) {
+    if (!canEdit()) return;
+    var m = SCHEDULE[cur], key = m.key, v = (draft[key] != null ? draft[key] : (scores[key] ? String(scores[key].a) : '')).trim();
+    if (v === '') { if (scores[key]) { clearMatch(); } else { setStatus(key, 'Type a score first.', 'warn'); render(); } return; }
+    if (!isInt(v)) { setStatus(key, 'The score must be a whole number from 0 to 9999.', 'warn'); render(); return; }
+    var a = parseInt(v, 10); setStatus(key, 'Saving…'); render();
+    pushScore({ match_key: key, score_a: a }).then(function () {
+      scores[key] = { a: a }; delete draft[key]; setStatus(key, 'Saved ✓', 'ok');
+      if (advance && cur < SCHEDULE.length - 1) { var k = cur; cur = k + 1; setTimeout(function () { if (status[key] && status[key].text === 'Saved ✓') { delete status[key]; render(); } }, 2500); }
+      render();
+    }, function (e) { failed(key, e); });
+  }
+  function clearMatch() { clearKey(SCHEDULE[cur].key); }
+  function clearKey(key) {
+    if (!canEdit()) return; setStatus(key, 'Removing…'); render();
+    deleteScore(key).then(function () { delete scores[key]; delete draft[key]; setStatus(key, 'Removed', 'ok'); render(); }, function (e) { failed(key, e); });
+  }
+  function saveFinal(key) {
+    if (!canEdit()) return; var al = finalNow[key === 'f1' ? 0 : 1]; if (!al) return;
+    var v = (draft[key] != null ? draft[key] : (scores[key] ? String(scores[key].a) : '')).trim();
+    if (v === '') { setStatus(key, 'Type a score first.', 'warn'); render(); return; }
+    if (!isInt(v)) { setStatus(key, 'The score must be a whole number from 0 to 9999.', 'warn'); render(); return; }
+    var a = parseInt(v, 10), teams = al.join('+'); setStatus(key, 'Saving…'); render();
+    pushScore({ match_key: key, score_a: a, teams: teams }).then(function () { scores[key] = { a: a, teams: teams }; delete draft[key]; setStatus(key, 'Saved ✓', 'ok'); render(); }, function (e) { failed(key, e); });
+  }
+
+  // ---------- loading ----------
+  function load(quiet) {
+    if (pending) return Promise.resolve();
+    return request('/rest/v1/rpc/get_scrimmage', { method: 'POST', body: {} }).then(function (d) {
+      if (!d || d.status !== 'ok') throw new Error('bad'); if (pending) return;
+      var next = {}; (d.rows || []).forEach(function (r) { next[r.match_key] = { a: r.score_a, teams: r.teams }; });
+      missingSql = false; scores = next; if (!quiet) say(''); render();
+    }).catch(function (e) {
+      if (e && (e.status === 404 || /get_scrimmage/.test(e.message || ''))) { missingSql = true; say('The scrimmage score storage is not set up yet. Run part5_scrimmage.sql in Supabase, then reload.', 'err'); render(); }
+      else if (!quiet) say('Could not load the saved scores. Check your connection.', 'err');
+    });
+  }
+  render();
+  if (session) verifyCoach().then(render, function () { saveSession(null); render(); });
+  load().then(function () { cur = firstOpen(); render(); });
+  setInterval(function () { var f = document.activeElement; if (document.visibilityState === 'visible' && !pending && !(f && f.tagName === 'INPUT')) load(true); }, 10000);
+  document.addEventListener('visibilitychange', function () { var f = document.activeElement; if (document.visibilityState === 'visible' && !pending && !(f && f.tagName === 'INPUT')) load(true); });
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+})();
+</script>
+</body>
+</html>
