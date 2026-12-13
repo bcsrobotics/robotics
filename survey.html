@@ -41,6 +41,9 @@
   .gl{display:inline-block;padding:2px 10px;border-radius:12px;font:700 12px/1.4 'Barlow Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase;}
   .gl-elementary{background:var(--gle-bg);color:var(--gle-fg);} .gl-middle{background:var(--glm-bg);color:var(--glm-fg);} .gl-all{background:var(--gla-bg);color:var(--gla-fg);}
   .gradeline{margin-top:8px;}
+  .pick.past{opacity:.5;filter:grayscale(1);background:var(--chip);}
+  .pick.past .pl{color:var(--muted);}
+  .pastnote{margin-top:6px;font-size:14px;font-weight:600;color:var(--muted);}
   .pick[aria-pressed="true"]{border-color:var(--accent);background:var(--chip);box-shadow:0 0 0 2px var(--accent) inset;}
   .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 16px 14px;margin-bottom:22px;}
   .panel h2{font:900 28px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:var(--strong);}
@@ -98,6 +101,8 @@
   var GRADE = { elementary: 'Elementary Only', middle: 'Middle Only', all: 'All Grade' };
   function gradeTag(g) { return GRADE[g] ? el('span', 'gl gl-' + g, GRADE[g]) : null; }
   function parseD(s) { var p = String(s || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  // A tournament is past once its date is before today (the viewer's own calendar day).
+  function isPast(dateStr) { var d = parseD(dateStr), t = new Date(); t = new Date(t.getFullYear(), t.getMonth(), t.getDate()); return !!d && d < t; }
   function fmt(d, o) { return d ? d.toLocaleDateString('en-US', o) : ''; }
   function rpc(name, body) {
     return fetch(SB_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -142,9 +147,9 @@
   function buildPicker() {
     var box = el('div', 'picker'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Tournaments');
     data.options.forEach(function (o, i) {
-      var p = progress(o), b = el('button', 'pick'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === sel));
+      var p = progress(o), b = el('button', 'pick' + (isPast(o.date) ? ' past' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(i === sel));
       b.appendChild(el('span', 'pl', o.label));
-      b.appendChild(el('span', 'pd', fmt(parseD(o.date), { weekday: 'short', month: 'short', day: 'numeric' })));
+      b.appendChild(el('span', 'pd', fmt(parseD(o.date), { weekday: 'short', month: 'short', day: 'numeric' }) + (isPast(o.date) ? ' \u00b7 Past' : '')));
       var gt = gradeTag(o.grade); if (gt) { var gw = el('span', 'pg'); gw.appendChild(gt); b.appendChild(gw); }
       b.appendChild(el('span', 'pc', p.n + ' of ' + p.total + ' answered'));
       b.addEventListener('click', function () { choose(i, false); });
@@ -157,6 +162,7 @@
     var h = el('h2', '', o.label); h.id = 'panelTitle'; h.tabIndex = -1; p.appendChild(h);
     p.appendChild(el('div', 'full', o.name));
     p.appendChild(el('div', 'when', fmt(parseD(o.date), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })));
+    if (isPast(o.date)) p.appendChild(el('div', 'pastnote', 'This tournament has already taken place.'));
     var gt2 = gradeTag(o.grade); if (gt2) { var gl = el('div', 'gradeline'); gl.appendChild(gt2); p.appendChild(gl); }
     var u = safeUrl(o.url);
     if (u) { var a = el('a', 'evlink', 'Open the tournament page \u2197'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); }
@@ -219,7 +225,11 @@
       if (quiet && pending > 0) return;
       var s2 = JSON.stringify([d.open, d.options, d.teams]);
       if (quiet && data && s2 === sig) return;                      // nothing changed: don't redraw under someone's finger
-      data = d; sig = s2; render(); startPolling();
+      var first = !data;
+      data = d; sig = s2;
+      if (first) { var hasSaved = false; try { hasSaved = sessionStorage.getItem(SELKEY) !== null; } catch (e) {}
+        if (!hasSaved) { for (var i = 0; i < d.options.length; i++) { if (!isPast(d.options[i].date)) { sel = i; break; } } } }
+      render(); startPolling();
     }).catch(function () {
       if (!data) stateView('Can\u2019t connect', 'Check your internet connection, then try again.', true);
       else if (!quiet) message('warn', 'Couldn\u2019t refresh. Check your connection.');
